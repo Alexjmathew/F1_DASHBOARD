@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Circuits Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/svg+xml" href="https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1><i class="fas fa-flag-checkered"></i> FORMULA 1 CIRCUITS DASHBOARD</h1>
+                <p>Interactive visualization of all F1 circuits worldwide</p>
+            </div>
+            <div class="header-stats">
+                <div class="stat-box">
+                    <div class="stat-number" id="totalCircuits">--</div>
+                    <div class="stat-label">Total Circuits</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="totalCountries">--</div>
+                    <div class="stat-label">Countries</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-number" id="avgAltitude">--</div>
+                    <div class="stat-label">Avg Altitude (m)</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Map Card -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-map-marked-alt card-icon"></i> CIRCUITS WORLD MAP</h2>
+                </div>
+                <div id="circuitMap"></div>
+                <div class="map-controls" style="margin-top: 15px; display: flex; gap: 10px;">
+                    <button id="clusterToggle" class="map-btn" style="background: #e10600; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">
+                        Toggle Clusters
+                    </button>
+                    <button id="resetView" class="map-btn" style="background: #333; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">
+                        Reset View
+                    </button>
+                </div>
+            </div>
+
+            <!-- Circuit List Card -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-list card-icon"></i> CIRCUIT LIST</h2>
+                    <div class="search-container">
+                        <input type="text" id="searchCircuit" class="search-box" placeholder="Search circuit or country...">
+                    </div>
+                </div>
+                <div class="circuit-list" id="circuitList">
+                    <!-- Circuit items will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Second Row: Stats and Distribution -->
+        <div class="dashboard-grid-3">
+            <!-- Quick Stats -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-chart-bar card-icon"></i> QUICK STATS</h2>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">Highest Circuit</div>
+                        <div class="stat-value" id="highestCircuit">-- m</div>
+                        <div class="stat-subtext" id="highestName">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Lowest Circuit</div>
+                        <div class="stat-value" id="lowestCircuit">-- m</div>
+                        <div class="stat-subtext" id="lowestName">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Most Circuits</div>
+                        <div class="stat-value" id="topCountryCount">--</div>
+                        <div class="stat-subtext" id="topCountry">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Lowest Altitude</div>
+                        <div class="stat-value" id="seaLevelCircuit">-- m</div>
+                        <div class="stat-subtext">Below sea level</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Country Distribution -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-globe-americas card-icon"></i> COUNTRY DISTRIBUTION</h2>
+                </div>
+                <div class="country-bars" id="countryBars">
+                    <!-- Country bars will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Altitude Ranking -->
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <h2><i class="fas fa-mountain card-icon"></i> ALTITUDE RANKING</h2>
+                </div>
+                <div class="altitude-stats">
+                    <div class="altitude-ranking">
+                        <h3 style="margin-bottom: 15px; color: #e10600;">Highest Circuits</h3>
+                        <div id="highestCircuitsList">
+                            <!-- Highest circuits will be loaded here -->
+                        </div>
+                    </div>
+                    <div class="altitude-ranking">
+                        <h3 style="margin-bottom: 15px; color: #e10600;">Lowest Circuits</h3>
+                        <div id="lowestCircuitsList">
+                            <!-- Lowest circuits will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script>
+        // Global variables
+        let circuitsData = [];
+        let map;
+        let markers;
+        let selectedCircuit = null;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCircuitsData();
+        });
+
+        // Load circuits data
+        async function loadCircuitsData() {
+            try {
+                const response = await fetch('/api/circuits');
+                circuitsData = await response.json();
+                updateDashboardStats();
+                renderCircuitList();
+                initMap();
+                loadCountryStats();
+                loadAltitudeStats();
+            } catch (error) {
+                console.error('Error loading circuits data:', error);
+            }
+        }
+
+        // Update dashboard statistics
+        function updateDashboardStats() {
+            // Total circuits
+            document.getElementById('totalCircuits').textContent = circuitsData.length;
+            
+            // Unique countries
+            const countries = [...new Set(circuitsData.map(c => c.country))];
+            document.getElementById('totalCountries').textContent = countries.length;
+            
+            // Average altitude
+            const avgAlt = circuitsData.reduce((sum, c) => sum + (parseFloat(c.alt) || 0), 0) / circuitsData.length;
+            document.getElementById('avgAltitude').textContent = Math.round(avgAlt);
+            
+            // Highest and lowest circuits
+            const sortedByAlt = circuitsData.sort((a, b) => (parseFloat(b.alt) || 0) - (parseFloat(a.alt) || 0));
+            const highest = sortedByAlt[0];
+            const lowest = sortedByAlt[sortedByAlt.length - 1];
+            
+            document.getElementById('highestCircuit').textContent = highest.alt + ' m';
+            document.getElementById('highestName').textContent = highest.name + ', ' + highest.country;
+            
+            document.getElementById('lowestCircuit').textContent = lowest.alt + ' m';
+            document.getElementById('lowestName').textContent = lowest.name + ', ' + lowest.country;
+            
+            // Sea level circuits
+            const belowSeaLevel = circuitsData.filter(c => (parseFloat(c.alt) || 0) < 0);
+            if (belowSeaLevel.length > 0) {
+                document.getElementById('seaLevelCircuit').textContent = belowSeaLevel[0].alt + ' m';
+            }
+        }
+
+        // Render circuit list
+        function renderCircuitList(filter = '') {
+            const listContainer = document.getElementById('circuitList');
+            listContainer.innerHTML = '';
+            
+            const filteredCircuits = circuitsData.filter(circuit => 
+                circuit.name.toLowerCase().includes(filter.toLowerCase()) ||
+                circuit.country.toLowerCase().includes(filter.toLowerCase()) ||
+                circuit.location.toLowerCase().includes(filter.toLowerCase())
+            );
+            
+            filteredCircuits.forEach(circuit => {
+                const circuitItem = document.createElement('div');
+                circuitItem.className = `circuit-item ${selectedCircuit === circuit.circuitId ? 'active' : ''}`;
+                circuitItem.dataset.id = circuit.circuitId;
+                
+                // Generate flag emoji based on country (simplified)
+                let flagEmoji = getCountryFlagEmoji(circuit.country);
+                
+                circuitItem.innerHTML = `
+                    <div class="circuit-flag">${flagEmoji}</div>
+                    <div class="circuit-info">
+                        <div class="circuit-name">${circuit.name}</div>
+                        <div class="circuit-location">${circuit.location}, ${circuit.country}</div>
+                    </div>
+                    <div class="circuit-alt">${circuit.alt}m</div>
+                `;
+                
+                circuitItem.addEventListener('click', () => selectCircuit(circuit.circuitId));
+                listContainer.appendChild(circuitItem);
+            });
+        }
+
+        // Get country flag emoji
+        function getCountryFlagEmoji(country) {
+            const flagMap = {
+                'USA': '🇺🇸', 'UK': '🇬🇧', 'Spain': '🇪🇸', 'Italy': '🇮🇹',
+                'Germany': '🇩🇪', 'France': '🇫🇷', 'Japan': '🇯🇵', 'Australia': '🇦🇺',
+                'Canada': '🇨🇦', 'Brazil': '🇧🇷', 'Belgium': '🇧🇪', 'Netherlands': '🇳🇱',
+                'Portugal': '🇵🇹', 'Austria': '🇦🇹', 'Hungary': '🇭🇺', 'Turkey': '🇹🇷',
+                'Malaysia': '🇲🇾', 'China': '🇨🇳', 'Russia': '🇷🇺', 'UAE': '🇦🇪',
+                'Mexico': '🇲🇽', 'Singapore': '🇸🇬', 'South Africa': '🇿🇦', 'India': '🇮🇳',
+                'South Korea': '🇰🇷', 'Qatar': '🇶🇦', 'Saudi Arabia': '🇸🇦', 'Azerbaijan': '🇦🇿',
+                'Argentina': '🇦🇷', 'Morocco': '🇲🇦', 'Switzerland': '🇨🇭', 'Sweden': '🇸🇪'
+            };
+            
+            return flagMap[country] || '🏁';
+        }
+
+        // Initialize map
+        function initMap() {
+            map = L.map('circuitMap').setView([20, 0], 2);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            markers = L.markerClusterGroup();
+            
+            circuitsData.forEach(circuit => {
+                if (circuit.lat && circuit.lng) {
+                    const marker = L.marker([parseFloat(circuit.lat), parseFloat(circuit.lng)])
+                        .bindPopup(`
+                            <b>${circuit.name}</b><br>
+                            ${circuit.location}, ${circuit.country}<br>
+                            Altitude: ${circuit.alt}m<br>
+                            <a href="${circuit.url}" target="_blank">More info</a>
+                        `);
+                    
+                    marker.circuitId = circuit.circuitId;
+                    marker.addEventListener('click', () => selectCircuit(circuit.circuitId));
+                    markers.addLayer(marker);
+                }
+            });
+            
+            map.addLayer(markers);
+            
+            // Map control buttons
+            document.getElementById('clusterToggle').addEventListener('click', function() {
+                if (map.hasLayer(markers)) {
+                    map.removeLayer(markers);
+                    this.textContent = 'Show Clusters';
+                } else {
+                    map.addLayer(markers);
+                    this.textContent = 'Hide Clusters';
+                }
+            });
+            
+            document.getElementById('resetView').addEventListener('click', function() {
+                map.setView([20, 0], 2);
+            });
+        }
+
+        // Select a circuit
+        async function selectCircuit(circuitId) {
+            selectedCircuit = circuitId;
+            
+            // Update list selection
+            renderCircuitList(document.getElementById('searchCircuit').value);
+            
+            // Center map on selected circuit
+            const circuit = circuitsData.find(c => c.circuitId == circuitId);
+            if (circuit && circuit.lat && circuit.lng) {
+                map.setView([parseFloat(circuit.lat), parseFloat(circuit.lng)], 8);
+                
+                // Open popup
+                markers.getLayers().forEach(layer => {
+                    if (layer.circuitId == circuitId) {
+                        layer.openPopup();
+                    }
+                });
+            }
+        }
+
+        // Load country statistics
+        async function loadCountryStats() {
+            try {
+                const response = await fetch('/api/country_stats');
+                const countryStats = await response.json();
+                
+                // Update top country
+                if (countryStats.length > 0) {
+                    document.getElementById('topCountryCount').textContent = countryStats[0].circuit_count;
+                    document.getElementById('topCountry').textContent = countryStats[0].country;
+                }
+                
+                // Render country bars (top 8)
+                const topCountries = countryStats.slice(0, 8);
+                const barsContainer = document.getElementById('countryBars');
+                barsContainer.innerHTML = '';
+                
+                const maxCount = Math.max(...topCountries.map(c => c.circuit_count));
+                
+                topCountries.forEach(country => {
+                    const barElement = document.createElement('div');
+                    barElement.className = 'country-bar';
+                    
+                    const percentage = (country.circuit_count / maxCount) * 100;
+                    
+                    barElement.innerHTML = `
+                        <div class="country-header">
+                            <span class="country-name">${country.country}</span>
+                            <span class="country-count">${country.circuit_count}</span>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar-fill" style="width: ${percentage}%"></div>
+                        </div>
+                    `;
+                    
+                    barsContainer.appendChild(barElement);
+                });
+            } catch (error) {
+                console.error('Error loading country stats:', error);
+            }
+        }
+
+        // Load altitude statistics
+        async function loadAltitudeStats() {
+            try {
+                const response = await fetch('/api/altitude_stats');
+                const altitudeStats = await response.json();
+                
+                // Render highest circuits
+                const highestList = document.getElementById('highestCircuitsList');
+                highestList.innerHTML = '';
+                
+                altitudeStats.highest.forEach((circuit, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'altitude-item';
+                    item.innerHTML = `
+                        <div class="altitude-rank">${index + 1}</div>
+                        <div class="altitude-details">
+                            <div class="altitude-name">${circuit.name}</div>
+                            <div class="altitude-country">${circuit.country}</div>
+                        </div>
+                        <div class="altitude-value">${circuit.alt}m</div>
+                    `;
+                    highestList.appendChild(item);
+                });
+                
+                // Render lowest circuits
+                const lowestList = document.getElementById('lowestCircuitsList');
+                lowestList.innerHTML = '';
+                
+                altitudeStats.lowest.forEach((circuit, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'altitude-item';
+                    item.innerHTML = `
+                        <div class="altitude-rank">${index + 1}</div>
+                        <div class="altitude-details">
+                            <div class="altitude-name">${circuit.name}</div>
+                            <div class="altitude-country">${circuit.country}</div>
+                        </div>
+                        <div class="altitude-value">${circuit.alt}m</div>
+                    `;
+                    lowestList.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Error loading altitude stats:', error);
+            }
+        }
+
+        // Search functionality
+        document.getElementById('searchCircuit').addEventListener('input', function(e) {
+            renderCircuitList(e.target.value);
+        });
+    </script>
+</body>
+</html>

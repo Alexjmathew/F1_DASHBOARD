@@ -1,0 +1,346 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #f5f5f5;
+    color: #333;
+}
+
+.dashboard-container {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Header Styles */
+.dashboard-header {
+    background: linear-gradient(135deg, #e10600 0%, #b90500 100%);
+    color: white;
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    box-shadow: 0 10px 30px rgba(225, 6, 0, 0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-content h1 {
+    font-size: 2.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+}
+
+.header-content p {
+    font-size: 1.1rem;
+    opacity: 0.9;
+    font-weight: 300;
+}
+
+.header-stats {
+    display: flex;
+    gap: 25px;
+}
+
+.stat-box {
+    text-align: center;
+    padding: 15px 25px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+}
+
+.stat-number {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    opacity: 0.9;
+}
+
+/* Main Grid Layout */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-bottom: 25px;
+}
+
+.dashboard-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 25px;
+}
+
+/* Card Styles */
+.dashboard-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid #eee;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #e10600;
+}
+
+.card-header h2 {
+    font-size: 1.5rem;
+    color: #e10600;
+    font-weight: 600;
+}
+
+.card-icon {
+    color: #e10600;
+    font-size: 1.5rem;
+}
+
+/* Map Container */
+#circuitMap {
+    width: 100%;
+    height: 500px;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Circuit List */
+.circuit-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.circuit-item {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+    transition: background-color 0.2s;
+    cursor: pointer;
+}
+
+.circuit-item:hover {
+    background-color: #fff5f5;
+}
+
+.circuit-item.active {
+    background-color: #ffeaea;
+    border-left: 4px solid #e10600;
+}
+
+.circuit-flag {
+    width: 30px;
+    height: 20px;
+    margin-right: 15px;
+    border-radius: 3px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.circuit-info {
+    flex: 1;
+}
+
+.circuit-name {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 5px;
+}
+
+.circuit-location {
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.circuit-alt {
+    font-size: 0.9rem;
+    color: #e10600;
+    font-weight: 600;
+    min-width: 70px;
+    text-align: right;
+}
+
+/* Stats Grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #fff 0%, #f9f9f9 100%);
+    padding: 20px;
+    border-radius: 10px;
+    border-left: 4px solid #e10600;
+}
+
+.stat-title {
+    font-size: 0.9rem;
+    color: #666;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #e10600;
+    margin-bottom: 5px;
+}
+
+.stat-subtext {
+    font-size: 0.85rem;
+    color: #888;
+}
+
+/* Country Distribution */
+.country-bars {
+    margin-top: 20px;
+}
+
+.country-bar {
+    margin-bottom: 15px;
+}
+
+.country-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.country-name {
+    font-weight: 600;
+    color: #333;
+}
+
+.country-count {
+    color: #e10600;
+    font-weight: 600;
+}
+
+.bar-container {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e10600 0%, #ff5252 100%);
+    border-radius: 4px;
+    transition: width 1s ease;
+}
+
+/* Altitude Stats */
+.altitude-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.altitude-item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    background: #f9f9f9;
+    border-radius: 8px;
+    border-left: 3px solid #e10600;
+}
+
+.altitude-rank {
+    background: #e10600;
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+    font-weight: 600;
+}
+
+.altitude-details {
+    flex: 1;
+}
+
+.altitude-name {
+    font-weight: 600;
+    margin-bottom: 3px;
+}
+
+.altitude-country {
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.altitude-value {
+    font-weight: 600;
+    color: #e10600;
+    font-size: 1.1rem;
+}
+
+/* Search Box */
+.search-container {
+    margin-bottom: 20px;
+}
+
+.search-box {
+    width: 100%;
+    padding: 12px 20px;
+    border: 2px solid #ddd;
+    border-radius: 25px;
+    font-size: 1rem;
+    transition: all 0.3s;
+}
+
+.search-box:focus {
+    outline: none;
+    border-color: #e10600;
+    box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.1);
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .dashboard-grid,
+    .dashboard-grid-3 {
+        grid-template-columns: 1fr;
+    }
+    
+    .header-stats {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 20px;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
